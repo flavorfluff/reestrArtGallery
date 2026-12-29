@@ -494,12 +494,18 @@
         } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-storage.js";
 
         // ВСТАВЬТЕ СВОИ ДАННЫЕ ИЗ НОВОГО ПРОЕКТА FIREBASE
-        const firebaseConfig = {
-            apiKey: "YOUR_API_KEY",
-            authDomain: "YOUR_PROJECT.firebaseapp.com",
-            projectId: "YOUR_PROJECT",
-            storageBucket: "YOUR_PROJECT.appspot.com"
-        };
+       
+const firebaseConfig = {
+  apiKey: "AIzaSyDxvz9OfaE6VmnkMsL-aWa3bnz-uvgk-WQ",
+  authDomain: "reestrartgallery.firebaseapp.com",
+  projectId: "reestrartgallery",
+  storageBucket: "reestrartgallery.firebasestorage.app",
+  messagingSenderId: "679352684863",
+  appId: "1:679352684863:web:43bd4dd9e1b69dca51038a"
+};
+
+// Initialize Firebase
+const app = initializeApp(firebaseConfig);
 
         const COLLECTION_NAME = "tenant_docs";
         const LOCAL_BACKUP_KEY = "art_gallery_tenant_docs_backup_v1";
