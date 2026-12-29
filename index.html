@@ -712,20 +712,27 @@ const app = initializeApp(firebaseConfig);
                     } else {
                         let uploadPayload = file;
                         if (file.type.startsWith('image/')) {
-                            uploadPayload = await compressImage(file);
-                            scanType = 'image/jpeg';
-                        } else if (file.type === 'application/pdf') {
-                            scanType = 'application/pdf';
-                        } else {
-                            throw new Error('Неподдерживаемый формат файла');
-                        }
+                            const blobToDataUrl = (blob) => new Promise((res, rej) => {
+    const reader = new FileReader();
+    reader.onload = () => res(reader.result);
+    reader.onerror = () => rej(new Error('Ошибка чтения файла'));
+    reader.readAsDataURL(blob);
+});
 
-                        storagePath = `scans/${Date.now()}_${safeName}`;
-                        const storageRef = ref(storage, storagePath);
-                        await uploadBytes(storageRef, uploadPayload);
-                        scanUrl = await getDownloadURL(storageRef);
-                    }
-                }
+storagePath = null;
+if (file.type.startsWith('image/')) {
+    const compressedBlob = await compressImage(file, 1100, 1100, 0.72);
+    scanType = 'image/jpeg';
+    scanUrl = await blobToDataUrl(compressedBlob);
+} else if (file.type === 'application/pdf') {
+    if (file.size > 700 * 1024) {
+        throw new Error('PDF больше 700 КБ не поместится в Firestore — сожмите его или загрузите без файла.');
+    }
+    scanType = 'application/pdf';
+    scanUrl = await blobToDataUrl(file);
+} else {
+    throw new Error('Неподдерживаемый формат файла');
+}
 
                 const newRecord = {
                     tenant,
@@ -814,10 +821,8 @@ const app = initializeApp(firebaseConfig);
 
             try {
                 if (isFirebaseConfigured) {
-                    if (target && target.storagePath) {
-                        await deleteObject(ref(storage, target.storagePath)).catch(() => {});
-                    }
-                    await deleteDoc(doc(db, COLLECTION_NAME, idToDelete));
+                    
+                   await deleteDoc(doc(db, COLLECTION_NAME, idToDelete));
                 } else {
                     records = records.filter(r => r.id !== idToDelete);
                     saveLocalBackup();
