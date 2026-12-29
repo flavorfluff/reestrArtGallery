@@ -710,8 +710,8 @@ const app = initializeApp(firebaseConfig);
                         });
                         scanType = file.type;
                     } else {
-                        let uploadPayload = file;
-                        if (file.type.startsWith('image/')) {
+                       
+                       
                             const blobToDataUrl = (blob) => new Promise((res, rej) => {
     const reader = new FileReader();
     reader.onload = () => res(reader.result);
