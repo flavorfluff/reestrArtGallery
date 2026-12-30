@@ -1,4 +1,985 @@
-const matchesStatus = currentFilter === 'all' || statusKey === currentFilter;
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>БП «Art Gallery» — Реестр передачи документов арендаторам</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        html, body { margin: 0; padding: 0; }
+        body {
+            font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            line-height: 1.45;
+        }
+        svg { max-width: 100%; height: auto; display: block; flex-shrink: 0; }
+        .hidden { display: none !important; }
+
+        /* Toast */
+        #toast-container {
+            position: fixed;
+            bottom: 16px;
+            right: 16px;
+            z-index: 60;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-width: 380px;
+            width: calc(100% - 32px);
+            pointer-events: none;
+        }
+
+        /* Header */
+        header {
+            background: #ffffff;
+            border-bottom: 1px solid #e2e8f0;
+            position: sticky;
+            top: 0;
+            z-index: 30;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+        }
+        .header-inner {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        .header-brand { display: flex; align-items: center; gap: 12px; }
+        .brand-icon {
+            width: 44px; height: 44px; min-width: 44px;
+            border-radius: 12px;
+            background: #4f46e5;
+            color: #ffffff;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .brand-icon svg { width: 24px; height: 24px; }
+        .brand-eyebrow { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: #4f46e5; }
+        .brand-title { font-size: 20px; font-weight: 700; color: #0f172a; line-height: 1.2; margin: 0; }
+        .brand-sub { font-size: 13px; color: #64748b; margin: 2px 0 0; }
+
+        .grid-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+        .stat-box { border-radius: 12px; padding: 8px 12px; border: 1px solid #e2e8f0; background: #f8fafc; text-align: center; }
+        .stat-box.pending { background: #fffbeb; border-color: #fde68a; color: #b45309; }
+        .stat-box.signed { background: #ecfdf5; border-color: #a7f3d0; color: #047857; }
+        .stat-label { font-size: 11px; font-weight: 500; opacity: 0.85; }
+        .stat-val { font-size: 20px; font-weight: 700; line-height: 1.2; margin-top: 2px; }
+
+        /* Main & Cards */
+        main {
+            flex: 1 0 auto;
+            max-width: 1280px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 24px 16px 32px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+        .card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+        }
+        .card-pad { padding: 20px; }
+
+        h2 {
+            font-size: 16px;
+            font-weight: 600;
+            color: #0f172a;
+            margin: 0 0 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        h2 svg { width: 20px; height: 20px; color: #4f46e5; }
+
+        /* Form */
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 14px;
+            align-items: end;
+        }
+        .field-label { display: block; font-size: 13px; font-weight: 500; color: #334155; margin-bottom: 6px; }
+        .req { color: #e11d48; }
+        .muted-note { color: #94a3b8; font-weight: 400; }
+        .input-control {
+            width: 100%;
+            border: 1px solid #cbd5e1;
+            border-radius: 12px;
+            padding: 10px 14px;
+            font-size: 14px;
+            background: #ffffff;
+            color: #0f172a;
+            outline: none;
+        }
+        .input-control:focus { border-color: #4f46e5; box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14); }
+        .file-control {
+            width: 100%;
+            border: 1px solid #cbd5e1;
+            border-radius: 12px;
+            padding: 7px 10px;
+            font-size: 12px;
+            color: #475569;
+            background: #ffffff;
+        }
+        .btn-primary {
+            width: 100%;
+            border: 0;
+            border-radius: 12px;
+            background: #4f46e5;
+            color: #ffffff;
+            font-size: 14px;
+            font-weight: 500;
+            padding: 11px 16px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        .btn-primary:hover { background: #4338ca; }
+        .btn-primary:disabled { opacity: 0.6; cursor: wait; }
+
+        /* Toolbar */
+        .toolbar {
+            padding: 16px 20px;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+        .toolbar-filters { display: flex; flex-direction: column; gap: 10px; }
+        .search-wrap { position: relative; flex: 1 1 auto; }
+        .search-wrap svg {
+            width: 16px; height: 16px;
+            color: #94a3b8;
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            pointer-events: none;
+        }
+        .search-input {
+            width: 100%;
+            padding: 9px 14px 9px 38px;
+            border: 1px solid #cbd5e1;
+            border-radius: 12px;
+            font-size: 14px;
+            outline: none;
+        }
+        .search-input:focus { border-color: #4f46e5; box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14); }
+        .seg-group {
+            display: inline-flex;
+            flex-wrap: wrap;
+            background: #f1f5f9;
+            padding: 4px;
+            border-radius: 12px;
+            align-self: flex-start;
+            gap: 2px;
+        }
+        .filter-btn {
+            border: 0;
+            background: transparent;
+            color: #475569;
+            font-size: 12px;
+            font-weight: 500;
+            padding: 6px 12px;
+            border-radius: 9px;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .filter-btn.active { background: #ffffff; color: #0f172a; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08); }
+        .toolbar-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+        .btn-outline {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 14px;
+            border: 1px solid #cbd5e1;
+            border-radius: 12px;
+            background: #ffffff;
+            color: #334155;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            text-decoration: none;
+        }
+        .btn-outline:hover { background: #f8fafc; }
+        .btn-outline svg { width: 16px; height: 16px; color: #64748b; }
+
+        /* Table */
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; min-width: 680px; text-align: left; font-size: 14px; }
+        thead tr { background: #f8fafc; border-bottom: 1px solid #e2e8f0; }
+        th { padding: 12px 20px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #64748b; }
+        td { padding: 14px 20px; border-bottom: 1px solid #e2e8f0; vertical-align: middle; }
+        tbody tr:hover { background: rgba(248, 250, 252, 0.85); }
+        .text-right { text-align: right; }
+        .nowrap { white-space: nowrap; }
+
+        /* Status dropdown */
+        .status-select {
+            appearance: none;
+            -webkit-appearance: none;
+            padding: 5px 28px 5px 12px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 500;
+            border: 1px solid transparent;
+            cursor: pointer;
+            outline: none;
+            background-repeat: no-repeat;
+            background-position: right 10px center;
+            background-size: 12px 12px;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23475569' stroke-width='2.2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E");
+        }
+        .status-select.status-pending {
+            background-color: #fffbeb;
+            color: #b45309;
+            border-color: #fde68a;
+        }
+        .status-select.status-signed {
+            background-color: #ecfdf5;
+            color: #047857;
+            border-color: #a7f3d0;
+        }
+        .status-select.status-awaiting_hq {
+            background-color: #eff6ff;
+            color: #1d4ed8;
+            border-color: #bfdbfe;
+        }
+        .status-select.status-sent_to_hq {
+            background-color: #f3e8ff;
+            color: #6d28d9;
+            border-color: #ddd6fe;
+        }
+
+        .btn-icon-del {
+            border: 0; background: transparent; color: #94a3b8;
+            padding: 6px; border-radius: 8px; cursor: pointer; display: inline-flex;
+        }
+        .btn-icon-del:hover { color: #e11d48; background: #fff1f2; }
+        .btn-icon-del svg { width: 16px; height: 16px; }
+
+        .scan-thumb { width: 40px; height: 40px; object-fit: cover; border-radius: 8px; border: 1px solid #e2e8f0; }
+        .scan-btn { display: inline-flex; align-items: center; gap: 8px; border: 0; background: transparent; padding: 0; cursor: pointer; color: #4f46e5; font-size: 12px; font-weight: 500; }
+        .pdf-btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 8px; background: #fff1f2; color: #be123c; border: 1px solid #fecdd3; font-size: 12px; font-weight: 500; cursor: pointer; }
+
+        .empty-state { padding: 48px 16px; text-align: center; }
+        .empty-icon { width: 56px; height: 56px; margin: 0 auto 12px; border-radius: 16px; background: #f1f5f9; color: #94a3b8; display: flex; align-items: center; justify-content: center; }
+        .empty-icon svg { width: 28px; height: 28px; }
+
+        /* Modals */
+        .modal-backdrop {
+            position: fixed; inset: 0; z-index: 50;
+            background: rgba(15, 23, 42, 0.72);
+            display: flex; align-items: center; justify-content: center; padding: 16px;
+        }
+        .modal-card {
+            background: #ffffff; border-radius: 16px; box-shadow: 0 20px 45px rgba(15, 23, 42, 0.25);
+            width: 100%; max-width: 920px; max-height: 90vh; display: flex; flex-direction: column; overflow: hidden;
+        }
+        .modal-sm { max-width: 400px; padding: 24px; }
+        .modal-head { padding: 16px 20px; border-bottom: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+        .modal-body { padding: 16px; background: #f1f5f9; flex: 1 1 auto; overflow: auto; display: flex; align-items: center; justify-content: center; min-height: 280px; }
+        .btn-danger { border: 0; border-radius: 12px; background: #e11d48; color: #fff; font-size: 14px; font-weight: 500; padding: 9px 16px; cursor: pointer; }
+
+        #storage-note { font-size: 12px; color: #94a3b8; text-align: center; padding-bottom: 16px; }
+
+        @media (min-width: 768px) {
+            .header-inner { flex-direction: row; align-items: center; justify-content: space-between; padding: 16px 32px; }
+            .grid-stats { gap: 14px; }
+            .stat-box { text-align: left; padding: 8px 16px; }
+            main { padding: 28px 32px 40px; }
+            .form-grid { grid-template-columns: 2fr 2fr 1.2fr 1.4fr 1fr; }
+        }
+        @media (min-width: 1024px) {
+            .toolbar { flex-direction: row; align-items: center; justify-content: space-between; }
+            .toolbar-filters { flex-direction: row; align-items: center; flex: 1 1 auto; max-width: 920px; }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Контейнер для всплывающих уведомлений -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full px-4 pointer-events-none"></div>
+
+    <!-- Шапка сайта и счетчики -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="header-inner">
+            <div class="header-brand">
+                <div class="brand-icon">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                </div>
+                <div>
+                    <div class="brand-eyebrow">БП «Art Gallery»</div>
+                    <h1 class="brand-title">Реестр документов</h1>
+                    <p class="brand-sub">Учёт передачи на подпись арендаторам</p>
+                </div>
+            </div>
+
+            <div class="grid-stats">
+                <div class="stat-box">
+                    <div class="stat-label">Всего записей</div>
+                    <div id="stat-total" class="stat-val">0</div>
+                </div>
+                <div class="stat-box pending">
+                    <div class="stat-label">На подписи</div>
+                    <div id="stat-pending" class="stat-val">0</div>
+                </div>
+                <div class="stat-box signed">
+                    <div class="stat-label">Подписано</div>
+                    <div id="stat-signed" class="stat-val">0</div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Основной контент -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+
+        <!-- Форма добавления новой записи -->
+        <section class="card card-pad">
+            <h2 class="text-base sm:text-lg font-semibold text-slate-900 mb-4 flex items-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                </svg>
+                Добавить запись
+            </h2>
+            <form id="record-form" class="form-grid">
+                <div class="lg:col-span-3">
+                    <label for="tenant-name" class="field-label">
+                        Арендатор <span class="req">*</span>
+                    </label>
+                    <input type="text" id="tenant-name" required placeholder="ООО «Ромашка» или ИП Иванов"
+                        class="input-control">
+                </div>
+
+                <div class="lg:col-span-3">
+                    <label for="doc-type" class="field-label">
+                        Документ <span class="muted-note">(необязательно)</span>
+                    </label>
+                    <input type="text" id="doc-type" placeholder="Договор аренды №12, Акт сверки..."
+                        class="input-control">
+                </div>
+
+                <div class="lg:col-span-2">
+                    <label for="transfer-date" class="field-label">
+                        Дата передачи <span class="req">*</span>
+                    </label>
+                    <input type="date" id="transfer-date" required
+                        class="input-control">
+                </div>
+
+                <div class="lg:col-span-2">
+                    <label for="doc-scan" class="field-label">
+                        Скан (JPG, PNG, PDF)
+                    </label>
+                    <input type="file" id="doc-scan" accept="image/jpeg,image/png,application/pdf"
+                        class="file-control">
+                </div>
+
+                <div class="lg:col-span-2">
+                    <button type="submit" id="submit-btn"
+                        class="btn-primary">
+                        <span>Сохранить</span>
+                    </button>
+                </div>
+            </form>
+            <div id="file-info" class="mt-2 text-xs text-slate-500 hidden"></div>
+        </section>
+
+        <!-- Панель управления: Поиск, фильтры и Экспорт/Импорт -->
+        <section class="card">
+            <div class="toolbar">
+                <div class="toolbar-filters">
+                    <div class="search-wrap">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                        </svg>
+                        <input type="text" id="search-input" placeholder="Поиск по арендатору или документу..."
+                            class="search-input">
+                    </div>
+
+                    <div class="seg-group" role="group" aria-label="Фильтр по статусу">
+                        <button type="button" data-filter="all" class="filter-btn active">Все</button>
+                        <button type="button" data-filter="pending" class="filter-btn">На подписи</button>
+                        <button type="button" data-filter="signed" class="filter-btn">Подписано</button>
+                        <button type="button" data-filter="awaiting_hq" class="filter-btn">Ожидает отправки в ЦО</button>
+                        <button type="button" data-filter="sent_to_hq" class="filter-btn">Передан в ЦО</button>
+                    </div>
+                </div>
+
+                <div class="toolbar-actions">
+                    <button type="button" id="export-btn"
+                        class="btn-outline">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                        </svg>
+                        Экспорт (JSON)
+                    </button>
+
+                    <label for="import-input"
+                        class="btn-outline">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                        </svg>
+                        Импорт (JSON)
+                        <input type="file" id="import-input" accept="application/json,.json" class="hidden">
+                    </label>
+                </div>
+            </div>
+
+            <div class="table-wrap">
+                <table class="w-full text-left border-collapse min-w-[680px]">
+                    <thead>
+                        <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                            <th class="px-5 py-3.5">Арендатор</th>
+                            <th class="px-5 py-3.5">Документ</th>
+                            <th class="px-5 py-3.5 whitespace-nowrap">Дата передачи</th>
+                            <th class="px-5 py-3.5">Скан</th>
+                            <th class="px-5 py-3.5 text-right">Действия</th>
+                        </tr>
+                    </thead>
+                    <tbody id="records-tbody" class="divide-y divide-slate-200 text-sm"></tbody>
+                </table>
+            </div>
+
+            <div id="empty-state" class="empty-state hidden">
+                <div class="empty-icon">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                </div>
+                <p class="text-slate-600 font-medium">Записей пока нет</p>
+                <p class="text-slate-400 text-xs mt-1">Добавьте первую запись с помощью формы выше или импортируйте JSON-файл</p>
+            </div>
+        </section>
+
+        <div id="storage-note" class="text-xs text-slate-400 text-center pb-4">
+            Синхронизация через Firebase Firestore (сканы в Base64). Делайте регулярный экспорт в JSON для резервного копирования.
+        </div>
+    </main>
+
+    <!-- Модальное окно просмотра скана -->
+    <div id="scan-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+        <div class="modal-card">
+            <div class="modal-head">
+                <div class="min-w-0">
+                    <h3 id="modal-title" class="font-semibold text-slate-900 truncate">Просмотр документа</h3>
+                    <p id="modal-subtitle" class="text-xs text-slate-500 truncate"></p>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <a id="modal-download-btn" href="#" target="_blank" rel="noopener" download="document"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium transition">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                        </svg>
+                        Открыть / Скачать
+                    </a>
+                    <button type="button" id="modal-close-btn"
+                        class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition" aria-label="Закрыть">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+            <div id="modal-body" class="modal-body"></div>
+        </div>
+    </div>
+
+    <!-- Модальное окно подтверждения удаления -->
+    <div id="delete-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+        <div class="modal-card modal-sm">
+            <h3 class="text-lg font-semibold text-slate-900 mb-2">Удалить запись?</h3>
+            <p class="text-sm text-slate-500 mb-6">Это действие нельзя отменить. Запись и прикрепленный скан будут удалены из реестра.</p>
+            <div class="flex justify-end gap-3">
+                <button type="button" id="delete-cancel-btn" class="btn-outline">Отмена</button>
+                <button type="button" id="delete-confirm-btn" class="btn-danger">Удалить</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
+        import {
+            getFirestore, collection, addDoc, updateDoc, deleteDoc, doc,
+            query, orderBy, onSnapshot, serverTimestamp
+        } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyDxvz9OfaE6VmnkMsL-aWa3bnz-uvgk-WQ",
+            authDomain: "reestrartgallery.firebaseapp.com",
+            projectId: "reestrartgallery",
+            storageBucket: "reestrartgallery.firebasestorage.app",
+            messagingSenderId: "679352684863",
+            appId: "1:679352684863:web:43bd4dd9e1b69dca51038a"
+        };
+
+        const COLLECTION_NAME = "tenant_docs";
+        const LOCAL_BACKUP_KEY = "art_gallery_tenant_docs_backup_v1";
+
+        const STATUS_LABELS = {
+            pending: 'На подписи',
+            signed: 'Подписано',
+            awaiting_hq: 'Ожидает отправки в ЦО',
+            sent_to_hq: 'Передан в ЦО'
+        };
+
+        const isFirebaseConfigured = !firebaseConfig.apiKey.startsWith("YOUR_");
+        let db = null;
+
+        if (isFirebaseConfigured) {
+            const app = initializeApp(firebaseConfig);
+            db = getFirestore(app);
+        }
+
+        let records = [];
+        let currentFilter = 'all';
+        let searchQuery = '';
+        let pendingDeleteId = null;
+
+        const form = document.getElementById('record-form');
+        const tenantInput = document.getElementById('tenant-name');
+        const docTypeInput = document.getElementById('doc-type');
+        const dateInput = document.getElementById('transfer-date');
+        const scanInput = document.getElementById('doc-scan');
+        const fileInfo = document.getElementById('file-info');
+        const submitBtn = document.getElementById('submit-btn');
+        const storageNote = document.getElementById('storage-note');
+
+        const searchInput = document.getElementById('search-input');
+        const filterBtns = document.querySelectorAll('.filter-btn');
+        const tbody = document.getElementById('records-tbody');
+        const emptyState = document.getElementById('empty-state');
+
+        const statTotal = document.getElementById('stat-total');
+        const statPending = document.getElementById('stat-pending');
+        const statSigned = document.getElementById('stat-signed');
+
+        const exportBtn = document.getElementById('export-btn');
+        const importInput = document.getElementById('import-input');
+
+        const scanModal = document.getElementById('scan-modal');
+        const modalTitle = document.getElementById('modal-title');
+        const modalSubtitle = document.getElementById('modal-subtitle');
+        const modalDownloadBtn = document.getElementById('modal-download-btn');
+        const modalCloseBtn = document.getElementById('modal-close-btn');
+        const modalBody = document.getElementById('modal-body');
+
+        const deleteModal = document.getElementById('delete-modal');
+        const deleteCancelBtn = document.getElementById('delete-cancel-btn');
+        const deleteConfirmBtn = document.getElementById('delete-confirm-btn');
+
+        dateInput.value = getTodayISO();
+
+        function getTodayISO() {
+            const now = new Date();
+            return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        }
+
+        function formatDateRU(isoDate) {
+            if (!isoDate) return '';
+            const parts = isoDate.split('-');
+            return parts.length === 3 ? `${parts[2]}.${parts[1]}.${parts[0]}` : isoDate;
+        }
+
+        function escapeHTML(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function normalizeStatus(status) {
+            return Object.prototype.hasOwnProperty.call(STATUS_LABELS, status) ? status : 'pending';
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-rose-600 text-white',
+                info: 'bg-slate-800 text-white'
+            };
+            toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-sm font-medium transition-all duration-300 opacity-0 translate-y-2 ${colors[type] || colors.info}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            requestAnimationFrame(() => toast.classList.remove('opacity-0', 'translate-y-2'));
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        function saveLocalBackup() {
+            try {
+                localStorage.setItem(LOCAL_BACKUP_KEY, JSON.stringify(records));
+            } catch (_) {}
+        }
+
+        function loadLocalBackup() {
+            try {
+                const raw = localStorage.getItem(LOCAL_BACKUP_KEY);
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (_) {
+                return [];
+            }
+        }
+
+        function startSync() {
+            if (!isFirebaseConfigured) {
+                storageNote.textContent = 'Режим без Firebase: заполните firebaseConfig в коде для общей синхронизации с коллегой. Сейчас данные только в браузере.';
+                records = loadLocalBackup();
+                render();
+                return;
+            }
+
+            const q = query(collection(db, COLLECTION_NAME), orderBy('createdAt', 'desc'));
+            onSnapshot(q, (snap) => {
+                records = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                saveLocalBackup();
+                render();
+            }, (err) => {
+                console.error(err);
+                showToast('Ошибка синхронизации с Firestore: ' + err.message, 'error');
+            });
+        }
+
+        function blobToDataUrl(blob) {
+            return new Promise((res, rej) => {
+                const reader = new FileReader();
+                reader.onload = () => res(reader.result);
+                reader.onerror = () => rej(new Error('Ошибка чтения файла'));
+                reader.readAsDataURL(blob);
+            });
+        }
+
+        function compressImage(file, maxWidth = 1400, maxHeight = 1400, quality = 0.78) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        let { width, height } = img;
+                        if (width > maxWidth || height > maxHeight) {
+                            const ratio = Math.min(maxWidth / width, maxHeight / height);
+                            width = Math.round(width * ratio);
+                            height = Math.round(height * ratio);
+                        }
+                        const canvas = document.createElement('canvas');
+                        canvas.width = width;
+                        canvas.height = height;
+                        const ctx = canvas.getContext('2d');
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fillRect(0, 0, width, height);
+                        ctx.drawImage(img, 0, 0, width, height);
+                        canvas.toBlob((blob) => {
+                            if (!blob) return reject(new Error('Не удалось сжать изображение'));
+                            resolve(blob);
+                        }, 'image/jpeg', quality);
+                    };
+                    img.onerror = () => reject(new Error('Не удалось загрузить изображение'));
+                    img.src = e.target.result;
+                };
+                reader.onerror = () => reject(new Error('Ошибка чтения файла'));
+                reader.readAsDataURL(file);
+            });
+        }
+
+        scanInput.addEventListener('change', () => {
+            const file = scanInput.files[0];
+            if (!file) {
+                fileInfo.classList.add('hidden');
+                fileInfo.textContent = '';
+                return;
+            }
+            const sizeKB = (file.size / 1024).toFixed(1);
+            fileInfo.textContent = `Выбран файл: ${file.name} (${sizeKB} КБ)${file.type.startsWith('image/') ? ' — будет сжат при загрузке' : ''}`;
+            fileInfo.classList.remove('hidden');
+        });
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const tenant = tenantInput.value.trim();
+            const docType = docTypeInput.value.trim();
+            const date = dateInput.value;
+            const file = scanInput.files[0];
+
+            if (!tenant || !date) {
+                showToast('Заполните обязательные поля', 'error');
+                return;
+            }
+
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<span>Сохранение...</span>';
+
+            try {
+                let scanUrl = null;
+                let storagePath = null;
+                let scanName = null;
+                let scanType = null;
+
+                if (file) {
+                    scanName = file.name;
+
+                    if (!isFirebaseConfigured) {
+                        scanUrl = await blobToDataUrl(file);
+                        scanType = file.type;
+                    } else {
+                        storagePath = null;
+                        if (file.type.startsWith('image/')) {
+                            const compressedBlob = await compressImage(file, 1100, 1100, 0.72);
+                            scanType = 'image/jpeg';
+                            scanUrl = await blobToDataUrl(compressedBlob);
+                        } else if (file.type === 'application/pdf') {
+                            if (file.size > 700 * 1024) {
+                                throw new Error('PDF больше 700 КБ не поместится в Firestore — сожмите его или загрузите без файла.');
+                            }
+                            scanType = 'application/pdf';
+                            scanUrl = await blobToDataUrl(file);
+                        } else {
+                            throw new Error('Неподдерживаемый формат файла');
+                        }
+                    }
+                }
+
+                const newRecord = {
+                    tenant,
+                    docType,
+                    date,
+                    status: 'pending',
+                    scanUrl,
+                    storagePath,
+                    scanName,
+                    scanType,
+                    createdAt: isFirebaseConfigured ? serverTimestamp() : new Date().toISOString()
+                };
+
+                if (isFirebaseConfigured) {
+                    await addDoc(collection(db, COLLECTION_NAME), newRecord);
+                } else {
+                    records.unshift({ id: Date.now().toString(), ...newRecord });
+                    saveLocalBackup();
+                    render();
+                }
+
+                form.reset();
+                dateInput.value = getTodayISO();
+                fileInfo.classList.add('hidden');
+                showToast('Запись добавлена');
+            } catch (err) {
+                console.error(err);
+                showToast(err.message || 'Ошибка при сохранении записи', 'error');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '<span>Сохранить</span>';
+            }
+        });
+
+        searchInput.addEventListener('input', (e) => {
+            searchQuery = e.target.value.trim().toLowerCase();
+            render();
+        });
+
+        filterBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                currentFilter = btn.dataset.filter;
+                filterBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                render();
+            });
+        });
+
+        window.changeStatus = async function(id, nextStatus) {
+            if (!Object.prototype.hasOwnProperty.call(STATUS_LABELS, nextStatus)) return;
+            const record = records.find(r => r.id === id);
+            if (!record) return;
+            const prevStatus = normalizeStatus(record.status);
+            if (prevStatus === nextStatus) return;
+
+            try {
+                if (isFirebaseConfigured) {
+                    await updateDoc(doc(db, COLLECTION_NAME, id), { status: nextStatus });
+                } else {
+                    record.status = nextStatus;
+                    saveLocalBackup();
+                    render();
+                }
+                showToast(`Статус: ${STATUS_LABELS[nextStatus]}`, 'info');
+            } catch (err) {
+                showToast('Ошибка обновления статуса: ' + err.message, 'error');
+                render();
+            }
+        };
+
+        window.requestDelete = function(id) {
+            pendingDeleteId = id;
+            deleteModal.classList.remove('hidden');
+        };
+
+        deleteCancelBtn.addEventListener('click', () => {
+            pendingDeleteId = null;
+            deleteModal.classList.add('hidden');
+        });
+
+        deleteConfirmBtn.addEventListener('click', async () => {
+            if (!pendingDeleteId) return;
+            const idToDelete = pendingDeleteId;
+            pendingDeleteId = null;
+            deleteModal.classList.add('hidden');
+
+            try {
+                if (isFirebaseConfigured) {
+                    await deleteDoc(doc(db, COLLECTION_NAME, idToDelete));
+                } else {
+                    records = records.filter(r => r.id !== idToDelete);
+                    saveLocalBackup();
+                    render();
+                }
+                showToast('Запись удалена', 'info');
+            } catch (err) {
+                showToast('Ошибка удаления: ' + err.message, 'error');
+            }
+        });
+
+        window.openScanModal = function(id) {
+            const record = records.find(r => r.id === id);
+            if (!record || !record.scanUrl) return;
+
+            modalTitle.textContent = record.tenant;
+            modalSubtitle.textContent = `${record.docType || 'Документ'} • ${formatDateRU(record.date)}`;
+            modalDownloadBtn.href = record.scanUrl;
+            modalDownloadBtn.download = record.scanName || `scan_${record.date}`;
+
+            modalBody.innerHTML = '';
+            if (record.scanType === 'application/pdf') {
+                const iframe = document.createElement('iframe');
+                iframe.src = record.scanUrl;
+                iframe.className = 'w-full h-[70vh] rounded-xl border border-slate-200 bg-white';
+                modalBody.appendChild(iframe);
+            } else {
+                const img = document.createElement('img');
+                img.src = record.scanUrl;
+                img.alt = `Скан документа: ${record.tenant}`;
+                img.className = 'max-w-full max-h-[75vh] object-contain rounded-xl shadow-md';
+                modalBody.appendChild(img);
+            }
+            scanModal.classList.remove('hidden');
+        };
+
+        function closeScanModal() {
+            scanModal.classList.add('hidden');
+            modalBody.innerHTML = '';
+        }
+
+        modalCloseBtn.addEventListener('click', closeScanModal);
+        scanModal.addEventListener('click', (e) => { if (e.target === scanModal) closeScanModal(); });
+        deleteModal.addEventListener('click', (e) => {
+            if (e.target === deleteModal) {
+                pendingDeleteId = null;
+                deleteModal.classList.add('hidden');
+            }
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeScanModal();
+                deleteModal.classList.add('hidden');
+            }
+        });
+
+        exportBtn.addEventListener('click', () => {
+            if (!records.length) {
+                showToast('Реестр пуст', 'info');
+                return;
+            }
+            const blob = new Blob([JSON.stringify(records, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `art-gallery-reestr-${getTodayISO()}.json`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+            showToast('Резервная копия JSON скачана');
+        });
+
+        importInput.addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            try {
+                const imported = JSON.parse(await file.text());
+                if (!Array.isArray(imported)) throw new Error('Неверный формат JSON');
+                const valid = imported.filter(item => item && typeof item.tenant === 'string' && typeof item.date === 'string');
+
+                if (isFirebaseConfigured) {
+                    for (const item of valid) {
+                        await addDoc(collection(db, COLLECTION_NAME), {
+                            tenant: item.tenant,
+                            docType: item.docType || '',
+                            date: item.date,
+                            status: normalizeStatus(item.status),
+                            scanUrl: item.scanUrl || null,
+                            storagePath: item.storagePath || null,
+                            scanName: item.scanName || null,
+                            scanType: item.scanType || null,
+                            createdAt: serverTimestamp()
+                        });
+                    }
+                    showToast(`Импортировано записей: ${valid.length}`);
+                } else {
+                    const existing = new Set(records.map(r => r.id));
+                    let added = 0;
+                    for (const item of valid) {
+                        const id = item.id || (Date.now().toString() + Math.random().toString(36).slice(2, 7));
+                        if (!existing.has(id)) {
+                            records.push({ ...item, status: normalizeStatus(item.status), id });
+                            existing.add(id);
+                            added++;
+                        }
+                    }
+                    saveLocalBackup();
+                    render();
+                    showToast(`Импортировано новых записей: ${added}`);
+                }
+            } catch (err) {
+                showToast(err.message || 'Ошибка импорта JSON', 'error');
+            } finally {
+                importInput.value = '';
+            }
+        });
+
+        function render() {
+            const total = records.length;
+            const pendingCount = records.filter(r => normalizeStatus(r.status) === 'pending').length;
+            const signedCount = records.filter(r => normalizeStatus(r.status) === 'signed').length;
+
+            statTotal.textContent = total;
+            statPending.textContent = pendingCount;
+            statSigned.textContent = signedCount;
+
+            const filtered = records.filter(r => {
+                const statusKey = normalizeStatus(r.status);
+                const matchesStatus = currentFilter === 'all' || statusKey === currentFilter;
                 const matchesSearch = !searchQuery ||
                     (r.tenant || '').toLowerCase().includes(searchQuery) ||
                     (r.docType || '').toLowerCase().includes(searchQuery);
