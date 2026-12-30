@@ -244,26 +244,10 @@
             background-size: 12px 12px;
             background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23475569' stroke-width='2.2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E");
         }
-        .status-select.status-pending {
-            background-color: #fffbeb;
-            color: #b45309;
-            border-color: #fde68a;
-        }
-        .status-select.status-signed {
-            background-color: #ecfdf5;
-            color: #047857;
-            border-color: #a7f3d0;
-        }
-        .status-select.status-awaiting_hq {
-            background-color: #eff6ff;
-            color: #1d4ed8;
-            border-color: #bfdbfe;
-        }
-        .status-select.status-sent_to_hq {
-            background-color: #f3e8ff;
-            color: #6d28d9;
-            border-color: #ddd6fe;
-        }
+        .status-select.status-pending { background-color: #fffbeb; color: #b45309; border-color: #fde68a; }
+        .status-select.status-signed { background-color: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+        .status-select.status-awaiting_hq { background-color: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
+        .status-select.status-sent_to_hq { background-color: #f3e8ff; color: #6d28d9; border-color: #ddd6fe; }
 
         .btn-icon-del {
             border: 0; background: transparent; color: #94a3b8;
@@ -288,11 +272,86 @@
         }
         .modal-card {
             background: #ffffff; border-radius: 16px; box-shadow: 0 20px 45px rgba(15, 23, 42, 0.25);
-            width: 100%; max-width: 920px; max-height: 90vh; display: flex; flex-direction: column; overflow: hidden;
+            width: 100%; max-width: 1060px; height: 92vh; max-height: 92vh;
+            display: flex; flex-direction: column; overflow: hidden;
         }
-        .modal-sm { max-width: 400px; padding: 24px; }
-        .modal-head { padding: 16px 20px; border-bottom: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-        .modal-body { padding: 16px; background: #f1f5f9; flex: 1 1 auto; overflow: auto; display: flex; align-items: center; justify-content: center; min-height: 280px; }
+        .modal-sm { max-width: 400px; height: auto; padding: 24px; }
+        .modal-head {
+            padding: 14px 18px;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex; align-items: center; justify-content: space-between; gap: 12px;
+            background: #ffffff;
+            flex-shrink: 0;
+        }
+        .modal-title { font-size: 16px; font-weight: 600; color: #0f172a; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .modal-subtitle { font-size: 12px; color: #64748b; margin: 2px 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .modal-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+        .modal-download-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 12px;
+            border-radius: 10px;
+            background: #4f46e5;
+            color: #ffffff;
+            font-size: 12px;
+            font-weight: 500;
+            text-decoration: none;
+            white-space: nowrap;
+            transition: background-color 0.15s ease, transform 0.15s ease;
+            box-shadow: 0 1px 2px rgba(79, 70, 229, 0.25);
+        }
+        .modal-download-btn:hover { background: #4338ca; }
+        .modal-download-btn:active { transform: translateY(1px); }
+        .modal-download-btn svg { width: 15px; height: 15px; }
+
+        .modal-close-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 34px;
+            height: 34px;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            background: #ffffff;
+            color: #475569;
+            cursor: pointer;
+            transition: background-color 0.15s ease, color 0.15s ease;
+        }
+        .modal-close-btn:hover { background: #f1f5f9; color: #0f172a; }
+        .modal-close-btn svg { width: 18px; height: 18px; }
+
+        .modal-body {
+            padding: 12px;
+            background: #f1f5f9;
+            flex: 1 1 auto;
+            overflow: auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 0;
+        }
+        .scan-frame {
+            width: 100%;
+            height: 100%;
+            min-height: 60vh;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            background: #ffffff;
+            display: block;
+        }
+        .scan-img {
+            max-width: 100%;
+            max-height: 100%;
+            width: auto;
+            height: auto;
+            object-fit: contain;
+            border-radius: 10px;
+            box-shadow: 0 6px 20px rgba(15, 23, 42, 0.14);
+            background: #ffffff;
+        }
+
         .btn-danger { border: 0; border-radius: 12px; background: #e11d48; color: #fff; font-size: 14px; font-weight: 500; padding: 9px 16px; cursor: pointer; }
 
         #storage-note { font-size: 12px; color: #94a3b8; text-align: center; padding-bottom: 16px; }
@@ -312,11 +371,9 @@
 </head>
 <body class="min-h-screen flex flex-col">
 
-    <!-- Контейнер для всплывающих уведомлений -->
-    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full px-4 pointer-events-none"></div>
+    <div id="toast-container"></div>
 
-    <!-- Шапка сайта и счетчики -->
-    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <header>
         <div class="header-inner">
             <div class="header-brand">
                 <div class="brand-icon">
@@ -348,70 +405,46 @@
         </div>
     </header>
 
-    <!-- Основной контент -->
-    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
-
-        <!-- Форма добавления новой записи -->
+    <main>
         <section class="card card-pad">
-            <h2 class="text-base sm:text-lg font-semibold text-slate-900 mb-4 flex items-center gap-2">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <h2>
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
                 </svg>
                 Добавить запись
             </h2>
             <form id="record-form" class="form-grid">
-                <div class="lg:col-span-3">
-                    <label for="tenant-name" class="field-label">
-                        Арендатор <span class="req">*</span>
-                    </label>
-                    <input type="text" id="tenant-name" required placeholder="ООО «Ромашка» или ИП Иванов"
-                        class="input-control">
+                <div>
+                    <label for="tenant-name" class="field-label">Арендатор <span class="req">*</span></label>
+                    <input type="text" id="tenant-name" required placeholder="ООО «Ромашка» или ИП Иванов" class="input-control">
                 </div>
-
-                <div class="lg:col-span-3">
-                    <label for="doc-type" class="field-label">
-                        Документ <span class="muted-note">(необязательно)</span>
-                    </label>
-                    <input type="text" id="doc-type" placeholder="Договор аренды №12, Акт сверки..."
-                        class="input-control">
+                <div>
+                    <label for="doc-type" class="field-label">Документ <span class="muted-note">(необязательно)</span></label>
+                    <input type="text" id="doc-type" placeholder="Договор аренды №12, Акт сверки..." class="input-control">
                 </div>
-
-                <div class="lg:col-span-2">
-                    <label for="transfer-date" class="field-label">
-                        Дата передачи <span class="req">*</span>
-                    </label>
-                    <input type="date" id="transfer-date" required
-                        class="input-control">
+                <div>
+                    <label for="transfer-date" class="field-label">Дата передачи <span class="req">*</span></label>
+                    <input type="date" id="transfer-date" required class="input-control">
                 </div>
-
-                <div class="lg:col-span-2">
-                    <label for="doc-scan" class="field-label">
-                        Скан (JPG, PNG, PDF)
-                    </label>
-                    <input type="file" id="doc-scan" accept="image/jpeg,image/png,application/pdf"
-                        class="file-control">
+                <div>
+                    <label for="doc-scan" class="field-label">Скан (JPG, PNG, PDF)</label>
+                    <input type="file" id="doc-scan" accept="image/jpeg,image/png,application/pdf" class="file-control">
                 </div>
-
-                <div class="lg:col-span-2">
-                    <button type="submit" id="submit-btn"
-                        class="btn-primary">
-                        <span>Сохранить</span>
-                    </button>
+                <div>
+                    <button type="submit" id="submit-btn" class="btn-primary"><span>Сохранить</span></button>
                 </div>
             </form>
-            <div id="file-info" class="mt-2 text-xs text-slate-500 hidden"></div>
+            <div id="file-info" class="hidden" style="margin-top:8px;font-size:12px;color:#64748b;"></div>
         </section>
 
-        <!-- Панель управления: Поиск, фильтры и Экспорт/Импорт -->
         <section class="card">
             <div class="toolbar">
                 <div class="toolbar-filters">
                     <div class="search-wrap">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                         </svg>
-                        <input type="text" id="search-input" placeholder="Поиск по арендатору или документу..."
-                            class="search-input">
+                        <input type="text" id="search-input" placeholder="Поиск по арендатору или документу..." class="search-input">
                     </div>
 
                     <div class="seg-group" role="group" aria-label="Фильтр по статусу">
@@ -424,17 +457,15 @@
                 </div>
 
                 <div class="toolbar-actions">
-                    <button type="button" id="export-btn"
-                        class="btn-outline">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <button type="button" id="export-btn" class="btn-outline">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
                         </svg>
                         Экспорт (JSON)
                     </button>
 
-                    <label for="import-input"
-                        class="btn-outline">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <label for="import-input" class="btn-outline">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
                         </svg>
                         Импорт (JSON)
@@ -444,55 +475,52 @@
             </div>
 
             <div class="table-wrap">
-                <table class="w-full text-left border-collapse min-w-[680px]">
+                <table>
                     <thead>
-                        <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                            <th class="px-5 py-3.5">Арендатор</th>
-                            <th class="px-5 py-3.5">Документ</th>
-                            <th class="px-5 py-3.5 whitespace-nowrap">Дата передачи</th>
-                            <th class="px-5 py-3.5">Скан</th>
-                            <th class="px-5 py-3.5 text-right">Действия</th>
+                        <tr>
+                            <th>Арендатор</th>
+                            <th>Документ</th>
+                            <th class="nowrap">Дата передачи</th>
+                            <th>Скан</th>
+                            <th class="text-right">Действия</th>
                         </tr>
                     </thead>
-                    <tbody id="records-tbody" class="divide-y divide-slate-200 text-sm"></tbody>
+                    <tbody id="records-tbody"></tbody>
                 </table>
             </div>
 
             <div id="empty-state" class="empty-state hidden">
                 <div class="empty-icon">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                     </svg>
                 </div>
-                <p class="text-slate-600 font-medium">Записей пока нет</p>
-                <p class="text-slate-400 text-xs mt-1">Добавьте первую запись с помощью формы выше или импортируйте JSON-файл</p>
+                <p style="color:#475569;font-weight:500;margin:0;">Записей пока нет</p>
+                <p style="color:#94a3b8;font-size:12px;margin:4px 0 0;">Добавьте первую запись с помощью формы выше или импортируйте JSON-файл</p>
             </div>
         </section>
 
-        <div id="storage-note" class="text-xs text-slate-400 text-center pb-4">
+        <div id="storage-note">
             Синхронизация через Firebase Firestore (сканы в Base64). Делайте регулярный экспорт в JSON для резервного копирования.
         </div>
     </main>
 
-    <!-- Модальное окно просмотра скана -->
     <div id="scan-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
         <div class="modal-card">
             <div class="modal-head">
-                <div class="min-w-0">
-                    <h3 id="modal-title" class="font-semibold text-slate-900 truncate">Просмотр документа</h3>
-                    <p id="modal-subtitle" class="text-xs text-slate-500 truncate"></p>
+                <div style="min-width:0;">
+                    <h3 id="modal-title" class="modal-title">Просмотр документа</h3>
+                    <p id="modal-subtitle" class="modal-subtitle"></p>
                 </div>
-                <div class="flex items-center gap-2 shrink-0">
-                    <a id="modal-download-btn" href="#" target="_blank" rel="noopener" download="document"
-                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium transition">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <div class="modal-actions">
+                    <a id="modal-download-btn" href="#" target="_blank" rel="noopener" download="document" class="modal-download-btn">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
                         </svg>
-                        Открыть / Скачать
+                        Скачать
                     </a>
-                    <button type="button" id="modal-close-btn"
-                        class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition" aria-label="Закрыть">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <button type="button" id="modal-close-btn" class="modal-close-btn" aria-label="Закрыть">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
                         </svg>
                     </button>
@@ -502,12 +530,11 @@
         </div>
     </div>
 
-    <!-- Модальное окно подтверждения удаления -->
     <div id="delete-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
         <div class="modal-card modal-sm">
-            <h3 class="text-lg font-semibold text-slate-900 mb-2">Удалить запись?</h3>
-            <p class="text-sm text-slate-500 mb-6">Это действие нельзя отменить. Запись и прикрепленный скан будут удалены из реестра.</p>
-            <div class="flex justify-end gap-3">
+            <h3 style="font-size:18px;font-weight:600;color:#0f172a;margin:0 0 8px;">Удалить запись?</h3>
+            <p style="font-size:14px;color:#64748b;margin:0 0 20px;">Это действие нельзя отменить. Запись и прикрепленный скан будут удалены из реестра.</p>
+            <div style="display:flex;justify-content:flex-end;gap:10px;">
                 <button type="button" id="delete-cancel-btn" class="btn-outline">Отмена</button>
                 <button type="button" id="delete-confirm-btn" class="btn-danger">Удалить</button>
             </div>
@@ -614,25 +641,23 @@
         function showToast(message, type = 'success') {
             const container = document.getElementById('toast-container');
             const toast = document.createElement('div');
-            const colors = {
-                success: 'bg-emerald-600 text-white',
-                error: 'bg-rose-600 text-white',
-                info: 'bg-slate-800 text-white'
-            };
-            toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-sm font-medium transition-all duration-300 opacity-0 translate-y-2 ${colors[type] || colors.info}`;
+            const bgColors = { success: '#059669', error: '#e11d48', info: '#1e293b' };
+            toast.style.cssText = `pointer-events:auto;padding:12px 16px;border-radius:12px;color:#fff;font-size:14px;font-weight:500;box-shadow:0 10px 25px rgba(15,23,42,0.18);background:${bgColors[type] || bgColors.info};opacity:0;transform:translateY(8px);transition:opacity 0.25s ease,transform 0.25s ease;`;
             toast.textContent = message;
             container.appendChild(toast);
-            requestAnimationFrame(() => toast.classList.remove('opacity-0', 'translate-y-2'));
+            requestAnimationFrame(() => {
+                toast.style.opacity = '1';
+                toast.style.transform = 'translateY(0)';
+            });
             setTimeout(() => {
-                toast.classList.add('opacity-0', 'translate-y-2');
-                setTimeout(() => toast.remove(), 300);
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(8px)';
+                setTimeout(() => toast.remove(), 260);
             }, 3500);
         }
 
         function saveLocalBackup() {
-            try {
-                localStorage.setItem(LOCAL_BACKUP_KEY, JSON.stringify(records));
-            } catch (_) {}
+            try { localStorage.setItem(LOCAL_BACKUP_KEY, JSON.stringify(records)); } catch (_) {}
         }
 
         function loadLocalBackup() {
@@ -640,9 +665,7 @@
                 const raw = localStorage.getItem(LOCAL_BACKUP_KEY);
                 const parsed = raw ? JSON.parse(raw) : [];
                 return Array.isArray(parsed) ? parsed : [];
-            } catch (_) {
-                return [];
-            }
+            } catch (_) { return []; }
         }
 
         function startSync() {
@@ -652,7 +675,6 @@
                 render();
                 return;
             }
-
             const q = query(collection(db, COLLECTION_NAME), orderBy('createdAt', 'desc'));
             onSnapshot(q, (snap) => {
                 records = snap.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -740,7 +762,6 @@
 
                 if (file) {
                     scanName = file.name;
-
                     if (!isFirebaseConfigured) {
                         scanUrl = await blobToDataUrl(file);
                         scanType = file.type;
@@ -763,14 +784,8 @@
                 }
 
                 const newRecord = {
-                    tenant,
-                    docType,
-                    date,
-                    status: 'pending',
-                    scanUrl,
-                    storagePath,
-                    scanName,
-                    scanType,
+                    tenant, docType, date, status: 'pending',
+                    scanUrl, storagePath, scanName, scanType,
                     createdAt: isFirebaseConfigured ? serverTimestamp() : new Date().toISOString()
                 };
 
@@ -813,8 +828,7 @@
             if (!Object.prototype.hasOwnProperty.call(STATUS_LABELS, nextStatus)) return;
             const record = records.find(r => r.id === id);
             if (!record) return;
-            const prevStatus = normalizeStatus(record.status);
-            if (prevStatus === nextStatus) return;
+            if (normalizeStatus(record.status) === nextStatus) return;
 
             try {
                 if (isFirebaseConfigured) {
@@ -874,13 +888,13 @@
             if (record.scanType === 'application/pdf') {
                 const iframe = document.createElement('iframe');
                 iframe.src = record.scanUrl;
-                iframe.className = 'w-full h-[70vh] rounded-xl border border-slate-200 bg-white';
+                iframe.className = 'scan-frame';
                 modalBody.appendChild(iframe);
             } else {
                 const img = document.createElement('img');
                 img.src = record.scanUrl;
                 img.alt = `Скан документа: ${record.tenant}`;
-                img.className = 'max-w-full max-h-[75vh] object-contain rounded-xl shadow-md';
+                img.className = 'scan-img';
                 modalBody.appendChild(img);
             }
             scanModal.classList.remove('hidden');
@@ -996,11 +1010,7 @@
             tbody.innerHTML = filtered.map(r => {
                 const statusKey = normalizeStatus(r.status);
                 const statusSelect = `
-                    <select
-                        aria-label="Статус документа"
-                        onchange="changeStatus('${escapeHTML(r.id)}', this.value)"
-                        class="status-select status-${statusKey}"
-                    >
+                    <select aria-label="Статус документа" onchange="changeStatus('${escapeHTML(r.id)}', this.value)" class="status-select status-${statusKey}">
                         <option value="pending" ${statusKey === 'pending' ? 'selected' : ''}>На подписи</option>
                         <option value="signed" ${statusKey === 'signed' ? 'selected' : ''}>Подписано</option>
                         <option value="awaiting_hq" ${statusKey === 'awaiting_hq' ? 'selected' : ''}>Ожидает отправки в ЦО</option>
@@ -1008,29 +1018,29 @@
                     </select>
                 `;
 
-                let scanCell = `<span class="text-xs text-slate-400">Нет файла</span>`;
+                let scanCell = `<span style="font-size:12px;color:#94a3b8;">Нет файла</span>`;
                 if (r.scanUrl) {
                     if (r.scanType === 'application/pdf') {
                         scanCell = `<button type="button" onclick="openScanModal('${escapeHTML(r.id)}')" class="pdf-btn">Открыть PDF</button>`;
                     } else {
                         scanCell = `<button type="button" onclick="openScanModal('${escapeHTML(r.id)}')" class="scan-btn">
                             <img src="${escapeHTML(r.scanUrl)}" alt="Превью" class="scan-thumb">
-                            <span class="text-xs font-medium text-indigo-600 group-hover:underline">Открыть скан</span>
+                            <span>Открыть скан</span>
                         </button>`;
                     }
                 }
 
                 return `
-                    <tr class="hover:bg-slate-50/80 transition">
-                        <td class="px-5 py-4 font-medium text-slate-900">${escapeHTML(r.tenant)}</td>
-                        <td class="px-5 py-4 text-slate-600">${r.docType ? escapeHTML(r.docType) : '<span class="text-slate-400">—</span>'}</td>
-                        <td class="px-5 py-4 text-slate-600 whitespace-nowrap">${formatDateRU(r.date)}</td>
-                        <td class="px-5 py-4">${scanCell}</td>
-                        <td class="px-5 py-4 text-right whitespace-nowrap">
-                            <div class="inline-flex items-center gap-2">
+                    <tr>
+                        <td style="font-weight:500;color:#0f172a;">${escapeHTML(r.tenant)}</td>
+                        <td style="color:#475569;">${r.docType ? escapeHTML(r.docType) : '<span style="color:#94a3b8;">—</span>'}</td>
+                        <td class="nowrap" style="color:#475569;">${formatDateRU(r.date)}</td>
+                        <td>${scanCell}</td>
+                        <td class="text-right nowrap">
+                            <div style="display:inline-flex;align-items:center;gap:8px;">
                                 ${statusSelect}
                                 <button type="button" onclick="requestDelete('${escapeHTML(r.id)}')" title="Удалить запись" class="btn-icon-del">
-                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                                     </svg>
                                 </button>
