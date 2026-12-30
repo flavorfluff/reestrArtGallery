@@ -279,7 +279,7 @@
             .toolbar { flex-direction: row; align-items: center; justify-content: space-between; }
             .toolbar-filters { flex-direction: row; align-items: center; flex: 1 1 auto; max-width: 720px; }
         }
-</style>
+    </style>
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -439,7 +439,7 @@
         </section>
 
         <div id="storage-note" class="text-xs text-slate-400 text-center pb-4">
-            Синхронизация через Firebase Firestore + Storage. Делайте регулярный экспорт в JSON для резервного копирования.
+            Синхронизация через Firebase Firestore (сканы в Base64). Делайте регулярный экспорт в JSON для резервного копирования.
         </div>
     </main>
 
@@ -489,35 +489,25 @@
             getFirestore, collection, addDoc, updateDoc, deleteDoc, doc,
             query, orderBy, onSnapshot, serverTimestamp
         } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
-        import {
-            getStorage, ref, uploadBytes, getDownloadURL, deleteObject
-        } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-storage.js";
 
-        // ВСТАВЬТЕ СВОИ ДАННЫЕ ИЗ НОВОГО ПРОЕКТА FIREBASE
-       
-const firebaseConfig = {
-  apiKey: "AIzaSyDxvz9OfaE6VmnkMsL-aWa3bnz-uvgk-WQ",
-  authDomain: "reestrartgallery.firebaseapp.com",
-  projectId: "reestrartgallery",
-  storageBucket: "reestrartgallery.firebasestorage.app",
-  messagingSenderId: "679352684863",
-  appId: "1:679352684863:web:43bd4dd9e1b69dca51038a"
-};
-
-// Initialize Firebase
-const app = initializeApp(firebaseConfig);
+        const firebaseConfig = {
+            apiKey: "AIzaSyDxvz9OfaE6VmnkMsL-aWa3bnz-uvgk-WQ",
+            authDomain: "reestrartgallery.firebaseapp.com",
+            projectId: "reestrartgallery",
+            storageBucket: "reestrartgallery.firebasestorage.app",
+            messagingSenderId: "679352684863",
+            appId: "1:679352684863:web:43bd4dd9e1b69dca51038a"
+        };
 
         const COLLECTION_NAME = "tenant_docs";
         const LOCAL_BACKUP_KEY = "art_gallery_tenant_docs_backup_v1";
 
         const isFirebaseConfigured = !firebaseConfig.apiKey.startsWith("YOUR_");
         let db = null;
-        let storage = null;
 
         if (isFirebaseConfigured) {
             const app = initializeApp(firebaseConfig);
             db = getFirestore(app);
-            storage = getStorage(app);
         }
 
         let records = [];
@@ -632,6 +622,15 @@ const app = initializeApp(firebaseConfig);
             });
         }
 
+        function blobToDataUrl(blob) {
+            return new Promise((res, rej) => {
+                const reader = new FileReader();
+                reader.onload = () => res(reader.result);
+                reader.onerror = () => rej(new Error('Ошибка чтения файла'));
+                reader.readAsDataURL(blob);
+            });
+        }
+
         function compressImage(file, maxWidth = 1400, maxHeight = 1400, quality = 0.78) {
             return new Promise((resolve, reject) => {
                 const reader = new FileReader();
@@ -699,43 +698,28 @@ const app = initializeApp(firebaseConfig);
 
                 if (file) {
                     scanName = file.name;
-                    const safeName = file.name.replace(/[^\w.-]+/g, '_');
 
                     if (!isFirebaseConfigured) {
-                        const reader = new FileReader();
-                        scanUrl = await new Promise((res, rej) => {
-                            reader.onload = () => res(reader.result);
-                            reader.onerror = () => rej(new Error('Ошибка чтения файла'));
-                            reader.readAsDataURL(file);
-                        });
+                        scanUrl = await blobToDataUrl(file);
                         scanType = file.type;
                     } else {
-                       
-                       
-                            const blobToDataUrl = (blob) => new Promise((res, rej) => {
-    const reader = new FileReader();
-    reader.onload = () => res(reader.result);
-    reader.onerror = () => rej(new Error('Ошибка чтения файла'));
-    reader.readAsDataURL(blob);
-});
-
-storagePath = null;
-if (file.type.startsWith('image/')) {
-    const compressedBlob = await compressImage(file, 1100, 1100, 0.72);
-    scanType = 'image/jpeg';
-    scanUrl = await blobToDataUrl(compressedBlob);
-} else if (file.type === 'application/pdf') {
-    if (file.size > 700 * 1024) {
-        throw new Error('PDF больше 700 КБ не поместится в Firestore — сожмите его или загрузите без файла.');
-    }
-    scanType = 'application/pdf';
-    scanUrl = await blobToDataUrl(file);
-} else {
-    throw new Error('Неподдерживаемый формат файла');
-}
-                         
-                    }   
+                        storagePath = null;
+                        if (file.type.startsWith('image/')) {
+                            const compressedBlob = await compressImage(file, 1100, 1100, 0.72);
+                            scanType = 'image/jpeg';
+                            scanUrl = await blobToDataUrl(compressedBlob);
+                        } else if (file.type === 'application/pdf') {
+                            if (file.size > 700 * 1024) {
+                                throw new Error('PDF больше 700 КБ не поместится в Firestore — сожмите его или загрузите без файла.');
+                            }
+                            scanType = 'application/pdf';
+                            scanUrl = await blobToDataUrl(file);
+                        } else {
+                            throw new Error('Неподдерживаемый формат файла');
+                        }
+                    }
                 }
+
                 const newRecord = {
                     tenant,
                     docType,
@@ -777,9 +761,7 @@ if (file.type.startsWith('image/')) {
         filterBtns.forEach(btn => {
             btn.addEventListener('click', () => {
                 currentFilter = btn.dataset.filter;
-                filterBtns.forEach(b => {
-                    b.classList.remove('active');
-                });
+                filterBtns.forEach(b => b.classList.remove('active'));
                 btn.classList.add('active');
                 render();
             });
@@ -816,15 +798,13 @@ if (file.type.startsWith('image/')) {
 
         deleteConfirmBtn.addEventListener('click', async () => {
             if (!pendingDeleteId) return;
-            const target = records.find(r => r.id === pendingDeleteId);
             const idToDelete = pendingDeleteId;
             pendingDeleteId = null;
             deleteModal.classList.add('hidden');
 
             try {
                 if (isFirebaseConfigured) {
-                    
-                   await deleteDoc(doc(db, COLLECTION_NAME, idToDelete));
+                    await deleteDoc(doc(db, COLLECTION_NAME, idToDelete));
                 } else {
                     records = records.filter(r => r.id !== idToDelete);
                     saveLocalBackup();
